@@ -1,42 +1,87 @@
 import MovieCard from "../components/MovieCard"
-import {useState} from "react"
+import { useState, useEffect } from "react"
+import { searchMovies, getPopularMovies } from "../services/api"
 
 function Home() {
 
-    const [ searchQuery, setSearchQuery ] = useState("");
+    const [searchQuery, setSearchQuery] = useState("");
 
-    const movies =[
-        {id: 1, title: "12 Angry Men", release_data: "1957"},
-        {id: 2, title: "The Goonies", release_date: "1985"},
-        {id: 3, title: "Inception", release_date: "2010"}
-    ]
+    const [movies, setMovies] = useState([]);
 
-    const handleSearch = (e) => {
+    const [error, setError] = useState(null);
+
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const loadPopularMovies = async () => {
+            try {
+                const popularMovies = await getPopularMovies()
+                setMovies(popularMovies)
+            } catch (error) {
+                console.log(error);
+                setError("Failed to populate movies.");
+            }
+            finally {
+                setLoading(false);
+            }
+        }
+
+        loadPopularMovies();
+
+    }, [])
+
+    const handleSearch = async (e) => {
         e.preventDefault()
-        alert(searchQuery)
-        setSearchQuery("")
+        if (!searchQuery.trim()) return
+        if (loading) return
+
+        setLoading(true)
+        try{
+            const searchResults = await searchMovies(searchQuery)
+            setMovies(searchResults)
+            setError(null)
+        }
+        catch(error){
+            console.log(error)
+            setError("Failed to search movies.")
+        }
+        finally{
+            setLoading(false)
+        }
     };
 
     return <div className="home">
         <form onSubmit={handleSearch} className="search-form">
-            <input 
-                type="text" 
-                placeholder="Search for a movie..." 
-                className="search-input" 
+            <input
+                type="text"
+                placeholder="Search for a movie..."
+                className="search-input"
                 value={searchQuery}
-                onChange={ (e) => setSearchQuery(e.target.value) }
+                onChange={(e) => setSearchQuery(e.target.value)}
             />
             <button type="submit" className="search-btn">Search</button>
         </form>
 
-        <div className="movies-grid">
-            {
-                movies.map(
-                    movie => movie.title.toLowerCase().startsWith(searchQuery) && 
-                    (<MovieCard movie={movie} key={movie.id}/>)
-                )
-            }
-        </div>
+        {
+            error && <div className="error-message">{error}</div>
+        }
+
+
+        {
+            loading
+                ?
+                <div className="" loading>Loading...</div>
+                :
+                <div className="movies-grid">
+                    {
+                        movies.map(
+                            movie => movie.title.toLowerCase().startsWith(searchQuery) &&
+                                (<MovieCard movie={movie} key={movie.id} />)
+                        )
+                    }
+                </div>
+        }
+
     </div>
 }
 
